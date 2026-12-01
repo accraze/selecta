@@ -10,7 +10,11 @@
 //! to speed over Spin-Up, then crossfades to the live signal so the track stays in time.
 
 use nih_plug::prelude::*;
+use nih_plug_egui::EguiState;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
+
+mod editor;
 
 /// Bypass crossfade time in seconds, long enough to avoid clicks
 const BYPASS_FADE: f32 = 0.01;
@@ -177,8 +181,18 @@ impl Deck {
     }
 }
 
+/// Deck state for the editor's platter, updated once per block.
+#[derive(Default)]
+pub struct Shared {
+    /// Platter speed as f32 bits
+    speed: AtomicU32,
+    /// The record is playing instead of the live input
+    engaged: AtomicBool,
+}
+
 struct Selecta {
     params: Arc<SelectaParams>,
+    shared: Arc<Shared>,
     sample_rate: f32,
     deck: Deck,
     /// MIDI notes currently held
@@ -189,6 +203,8 @@ struct Selecta {
 
 #[derive(Params)]
 struct SelectaParams {
+    #[persist = "editor-size"]
+    editor_state: Arc<EguiState>,
     #[id = "pull"]
     pull: BoolParam,
     #[id = "mode"]
@@ -218,6 +234,7 @@ fn seconds(name: &str, default: f32, min: f32, max: f32) -> FloatParam {
 impl Default for SelectaParams {
     fn default() -> Self {
         Self {
+            editor_state: EguiState::from_size(editor::WIDTH, editor::HEIGHT),
             pull: BoolParam::new("Pull Up", false),
             mode: EnumParam::new("Mode", Mode::Rewind),
             time: seconds("Time", 1.0, 0.05, 4.0),
@@ -231,6 +248,7 @@ impl Default for Selecta {
     fn default() -> Self {
         Self {
             params: Arc::new(SelectaParams::default()),
+            shared: Arc::new(Shared::default()),
             sample_rate: 48000.0,
             deck: Deck::new(1.0),
             notes: 0,
@@ -267,6 +285,10 @@ impl Plugin for Selecta {
 
     fn params(&self) -> Arc<dyn Params> {
         self.params.clone()
+    }
+
+    fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
+        editor::create(self.params.clone(), self.shared.clone())
     }
 
     fn initialize(
@@ -341,6 +363,12 @@ impl Plugin for Selecta {
                 *sample = dry + (out[c] - dry) * self.wet;
             }
         }
+        self.shared
+            .speed
+            .store(self.deck.speed.to_bits(), Ordering::Relaxed);
+        self.shared
+            .engaged
+            .store(self.deck.phase != Phase::Live, Ordering::Relaxed);
         ProcessStatus::Normal
     }
 }

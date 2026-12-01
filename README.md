@@ -8,7 +8,7 @@ changes its speed, like a hand on the platter.
 
 | Control | What it does |
 |---------|--------------|
-| **Pull Up** | Hold to run the gesture, release to drop back in. Any MIDI note does the same. |
+| **Pull Up** | Hold to run the gesture, release to drop back in. Holding the record on the faceplate or any MIDI note does the same. |
 | **Mode** | **Rewind**: the record is yanked backwards and spins down (a wheel-up). **Stop**: the platter slows to a halt. |
 | **Time** | How long the gesture takes, 0.05–4 s. |
 | **Spin-Up** | On release, how long the record takes to get back to speed before it fades to the live signal. 0 drops straight back in. |

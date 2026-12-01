@@ -6,6 +6,12 @@ All notable changes to Selecta are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Turntable faceplate: the record turns at the deck's real speed, so you can watch it brake,
+  rewind and spin back up. Hold the Pull Up button, or hold the record itself, to pull up. The
+  button lights whenever the record is playing, including from MIDI. Resizable window, saved with
+  the project.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added
