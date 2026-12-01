@@ -191,18 +191,31 @@ fn platter(ui: &Ui, speed: f32) -> Response {
 
 /// A soft highlight across the grooves, centered on `center` radians.
 fn sheen(p: &Painter, c: Pos2, center: f32) {
-    let mut r = LABEL_RADIUS + 10.0;
-    while r < RECORD_RADIUS - 4.0 {
-        for k in -6i32..=6 {
-            let alpha = (10 - k.abs()) as u8;
-            let a0 = center + k as f32 * 0.05;
-            p.line_segment(
-                [c + dir(a0) * r, c + dir(a0 + 0.05) * r],
-                Stroke::new(1.0_f32, Color32::from_white_alpha(alpha)),
-            );
+    // One gradient wedge: vertex alpha peaks in the middle and fades to nothing at the sides and
+    // ends, so it blends smoothly and the grooves underneath give it the texture
+    const STEPS: usize = 32;
+    const HALF_WIDTH: f32 = 0.4;
+    let radii = [LABEL_RADIUS + 6.0, 80.0, RECORD_RADIUS - 3.0];
+    let ring_alpha = [0.0, 1.0, 0.3];
+    let mut mesh = egui::Mesh::default();
+    for i in 0..=STEPS {
+        let u = i as f32 / STEPS as f32 * 2.0 - 1.0;
+        let across = (1.0 - u * u).powi(2);
+        let a = center + u * HALF_WIDTH;
+        for (r, ring) in radii.iter().zip(ring_alpha) {
+            let alpha = (22.0 * across * ring) as u8;
+            mesh.colored_vertex(c + dir(a) * *r, Color32::from_white_alpha(alpha));
         }
-        r += 2.0;
     }
+    let rings = radii.len() as u32;
+    for i in 0..STEPS as u32 {
+        for j in 0..rings - 1 {
+            let (a, b) = (i * rings + j, (i + 1) * rings + j);
+            mesh.add_triangle(a, b, a + 1);
+            mesh.add_triangle(b, b + 1, a + 1);
+        }
+    }
+    p.add(mesh);
 }
 
 fn tonearm(p: &Painter) {
