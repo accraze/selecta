@@ -1,0 +1,19 @@
+[package]
+name = "selecta"
+version = "0.1.0"
+edition = "2021"
+description = "Wheel-up, rewind and record-stop effects"
+license = "GPL-3.0-or-later"
+
+[workspace]
+members = ["xtask"]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", features = ["assert_process_allocs"] }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
